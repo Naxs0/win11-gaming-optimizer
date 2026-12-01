@@ -68,6 +68,12 @@ Run these in **PowerShell as administrator**, from the project folder:
 .\Optimizar.cmd -DesactivarVBS
 ```
 
+## Measure before and after (with real data)
+
+`Medir.cmd` (Measure) uses Intel's official open-source **PresentMon** to record every frame. `Informe.cmd` (Report) then builds a before/after report: average FPS, 1% and 0.1% lows, stutter, a frametime chart, idle RAM, and whether you're CPU- or GPU-bound.
+The **verdict is computed, never hand-written**. It only reports an improvement when the difference is larger than the normal run-to-run variation, otherwise it says "no significant difference". It also reports regressions. Process:
+`Revertir` → reboot → measure (3 × 60 s runs, same spot) → `Optimizar` → reboot → measure again → `Informe`.
+
 ## FAQ
 
 **Can I get banned?** No. It doesn't touch any game or anti-cheat: it only configures Windows using options Windows itself provides.

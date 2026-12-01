@@ -98,6 +98,21 @@ En **PowerShell como administrador**, dentro de la carpeta del proyecto:
 .\Optimizar.cmd -DesactivarVBS
 ```
 
+## Medir antes y después (con datos reales)
+
+¿Funciona de verdad en *tu* PC? Mídelo tú mismo. `Medir.cmd` usa **PresentMon**, la herramienta oficial y de código abierto de Intel con la que miden los sitios de reviews. Registra cada frame y genera un informe con **veredicto automático**.
+
+1. **Antes:** `Revertir.cmd` (si ya optimizaste) → reinicia → `Medir.cmd`:
+   - Opción **1**: sistema en reposo (RAM, procesos, CPU), sin programas abiertos.
+   - Opción **2**: tres pasadas de 60 s jugando, **siempre en el mismo lugar y haciendo lo mismo**.
+2. **Después:** `Optimizar.cmd` → reinicia → repite lo mismo con `Medir.cmd`.
+3. `Informe.cmd` → se abre el informe: FPS promedio, 1 % low, 0.1 % low, tirones, gráfico del tiempo de cada frame, uso de RAM en reposo y si tu límite es la CPU o la GPU.
+
+**El veredicto no se escribe a mano.** Solo dice "mejora" si la diferencia supera la variación normal entre tus propias pasadas; si no, dice "sin diferencia significativa". Si algo empeora, también lo dice. Hay [pruebas automáticas](tests/Metricas.ps1) que comprueban que no invente mejoras.
+
+> PresentMon se descarga solo la primera vez (unos 1 MB, desde el GitHub oficial de Intel) y se verifica que esté firmado por Intel antes de usarlo.
+> Por defecto mide `StarCitizen.exe`. Para otro juego: `Medir.cmd -Proceso "Cyberpunk2077.exe"`.
+
 ## Para Star Citizen
 - Usa el renderer **Vulkan** en el juego.
 - Excluye la carpeta del juego de Defender con `-ExcluirCarpetaJuegos`.

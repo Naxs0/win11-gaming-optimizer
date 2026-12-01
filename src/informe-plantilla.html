@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Antes vs después · Win11 Gaming Optimizer</title>
+<style>
+  .viz-root {
+    color-scheme: light;
+    --page: #f9f9f7; --surface-1: #fcfcfb;
+    --text-primary: #0b0b0b; --text-secondary: #52514e; --muted: #898781;
+    --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,0.10);
+    --series-1: #2a78d6; --series-2: #eb6834;
+    --good: #0ca30c; --good-text: #006300; --critical: #d03b3b; --warning: #fab219;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      color-scheme: dark;
+      --page: #0d0d0d; --surface-1: #1a1a19;
+      --text-primary: #f0efec; --text-secondary: #c3c2b7; --muted: #898781;
+      --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10);
+      --series-1: #3987e5; --series-2: #d95926;
+      --good: #0ca30c; --good-text: #0ca30c; --critical: #d03b3b;
+    }
+  }
+  :root[data-theme="dark"] .viz-root {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface-1: #1a1a19;
+    --text-primary: #f0efec; --text-secondary: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10);
+    --series-1: #3987e5; --series-2: #d95926;
+    --good: #0ca30c; --good-text: #0ca30c; --critical: #d03b3b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  .viz-root { background: var(--page); color: var(--text-primary); min-height: 100vh;
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 32px 20px 48px; }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  h2 { font-size: 17px; margin: 0 0 4px; }
+  .sub { color: var(--text-secondary); margin: 0; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-top: 16px; }
+  .verdict { display: flex; gap: 14px; align-items: flex-start; }
+  .verdict .icon { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+    color: #fff; font-weight: 700; font-size: 18px; }
+  .verdict .label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--text-secondary); }
+  .verdict .headline { font-size: 22px; font-weight: 650; line-height: 1.3; margin: 2px 0 8px; }
+  .verdict ul { margin: 0; padding-left: 18px; color: var(--text-secondary); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 16px; }
+  .tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .tile .name { color: var(--text-secondary); font-size: 13px; }
+  .tile .value { font-size: 28px; font-weight: 650; font-variant-numeric: tabular-nums; margin: 2px 0; }
+  .tile .from { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .chip { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+    border: 1px solid var(--border); color: var(--text-secondary); margin-top: 6px; }
+  .chip.mejora { color: var(--good-text); }
+  .chip.empeora { color: var(--critical); }
+  .legend { display: flex; gap: 16px; margin: 8px 0 4px; font-size: 13px; color: var(--text-secondary); }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px;
+    margin-right: 6px; vertical-align: -1px; background: var(--c); }
+  .chart { position: relative; }
+  svg { display: block; width: 100%; height: auto; overflow: visible; }
+  svg text { fill: var(--muted); font-size: 12px; font-family: inherit; }
+  svg .val { fill: var(--text-secondary); font-size: 12px; font-weight: 600; }
+  .tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px; font-size: 13px; box-shadow: 0 4px 16px rgba(0,0,0,.12);
+    white-space: nowrap; opacity: 0; transition: opacity .08s; z-index: 2; }
+  .tip b { font-variant-numeric: tabular-nums; }
+  .tip i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; }
+  th, td { text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--grid); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--text-secondary); font-weight: 600; font-size: 13px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 720px) { .grid2 { grid-template-columns: 1fr; } }
+  details summary { cursor: pointer; color: var(--text-secondary); }
+  footer { margin-top: 28px; text-align: center; color: var(--muted); font-size: 13px; }
+  a { color: var(--series-1); }
+</style>
+</head>
+<body>
+<div class="viz-root"><div class="wrap" id="app"></div></div>
+<script>
+const D = /*__DATOS__*/null;
+const app = document.getElementById('app');
+const css = n => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(n).trim();
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num = (v, d = 1) => v == null ? '–' : Number(v).toLocaleString('es', { minimumFractionDigits: d, maximumFractionDigits: d });
+const SVGNS = 'http://www.w3.org/2000/svg';
+const redibujar = [];
+function el(tag, attrs = {}, parent) {
+  const e = document.createElementNS(SVGNS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function niceMax(v) { const p = Math.pow(10, Math.floor(Math.log10(v || 1))); for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= v) return m * p; return 10 * p; }
+function tipAt(tip, box, x, y, html) {
+  tip.innerHTML = html; tip.style.opacity = 1;
+  const w = tip.offsetWidth, bw = box.clientWidth;
+  tip.style.left = Math.min(Math.max(0, x + 14), bw - w) + 'px'; tip.style.top = (y - 10) + 'px';
+}
+
+// ------------------------------------------------------------ cabecera y veredicto
+const fecha = new Date(D.generado).toLocaleString('es', { dateStyle: 'long', timeStyle: 'short' });
+const tonos = { bueno: ['var(--good)', '✓', 'Mejora'], malo: ['var(--critical)', '!', 'Empeora'], neutro: ['var(--muted)', '=', 'Resultado'] };
+const [tColor, tIcon, tLabel] = tonos[D.tono] || tonos.neutro;
+app.insertAdjacentHTML('beforeend', `
+  <h1>Antes vs después de optimizar</h1>
+  <p class="sub">${esc((D.juego || []).join(', ') || 'Sistema')}${D.lugares?.length ? ' · ' + esc(D.lugares.join(', ')) : ''} · ${esc(fecha)}</p>
+  <div class="card verdict">
+    <div class="icon" style="background:${tColor}" aria-hidden="true">${tIcon}</div>
+    <div>
+      <div class="label">Veredicto · ${tLabel} · calculado a partir de los datos</div>
+      <div class="headline">${esc(D.titular)}</div>
+      <ul>${[...(D.detalles || []), D.limite].filter(Boolean).map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+    </div>
+  </div>`);
+
+// ------------------------------------------------------------ tarjetas
+const comp = (D.comparacion || []).filter(c => c.Antes && c.Despues);
+if (comp.length) {
+  const tiles = comp.map(c => {
+    const d = c.Clave === 'TironesPct' ? 2 : 1;
+    const delta = c.DeltaPct == null ? '' : (c.Clave === 'TironesPct'
+      ? `${c.DeltaPct > 0 ? '+' : ''}${num(c.DeltaPct, 2)} pts` : `${c.DeltaPct > 0 ? '+' : ''}${num(c.DeltaPct, 1)}%`);
+    const tag = { mejora: '▲ mejora real', empeora: '▼ empeora', igual: '= dentro de la variación normal' }[c.Resultado] || '';
+    return `<div class="tile"><div class="name">${esc(c.Nombre)} <span class="muted">(${esc(c.Unidad)})</span></div>
+      <div class="value">${num(c.Despues.Media, d)}</div>
+      <div class="from">antes ${num(c.Antes.Media, d)} · ${delta}</div>
+      <span class="chip ${c.Resultado}">${tag}</span></div>`;
+  }).join('');
+  app.insertAdjacentHTML('beforeend', `<div class="tiles">${tiles}</div>`);
+}
+
+// ------------------------------------------------------------ grafico de barras (FPS)
+const barras = comp.filter(c => ['FpsPromedio', 'Low1', 'Low01'].includes(c.Clave));
+if (barras.length) {
+  app.insertAdjacentHTML('beforeend', `<div class="card"><h2>FPS: promedio y mínimos</h2>
+    <p class="muted">Media de ${D.pasadasAntes} pasada(s) antes y ${D.pasadasDespues} después. Más alto es mejor. Los "low" muestran los peores momentos: si suben, hay menos tirones.</p>
+    <div class="legend"><span style="--c:var(--series-1)">Antes</span><span style="--c:var(--series-2)">Después</span></div>
+    <div class="chart" id="cBar"><div class="tip"></div></div></div>`);
+  const box = document.getElementById('cBar'), tip = box.querySelector('.tip');
+  const drawBar = () => {
+  box.querySelector('svg')?.remove();
+  const W = Math.max(300, box.clientWidth), H = W < 560 ? 240 : 300, m = { l: 44, r: 10, t: 22, b: 30 };
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'FPS antes y después' }, box);
+  const max = niceMax(Math.max(...barras.flatMap(c => [c.Antes.Media, c.Despues.Media])) * 1.08);
+  const y = v => m.t + (H - m.t - m.b) * (1 - v / max);
+  for (let i = 0; i <= 4; i++) {
+    const v = max * i / 4;
+    el('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: i ? css('--grid') : css('--axis'), 'stroke-width': 1 }, svg);
+    el('text', { x: m.l - 8, y: y(v) + 4, 'text-anchor': 'end' }, svg).textContent = num(v, Number.isInteger(v) ? 0 : 1);
+  }
+  const gw = (W - m.l - m.r) / barras.length, bw = Math.min(56, gw * 0.28);
+  barras.forEach((c, i) => {
+    const cx = m.l + gw * (i + 0.5);
+    el('text', { x: cx, y: H - 8, 'text-anchor': 'middle' }, svg).textContent = c.Nombre;
+    [['Antes', c.Antes, '--series-1', -1], ['Después', c.Despues, '--series-2', 1]].forEach(([nom, s, col, side]) => {
+      const x = cx + side * (bw / 2 + 1) - bw / 2, top = y(s.Media), h = y(0) - top;
+      el('path', { d: `M${x},${y(0)} V${top + 4} q0,-4 4,-4 h${bw - 8} q4,0 4,4 V${y(0)} Z`, fill: css(col) }, svg);
+      el('text', { x: x + bw / 2, y: top - 6, 'text-anchor': 'middle', class: 'val' }, svg).textContent = num(s.Media, 1);
+      const hit = el('rect', { x: x - 4, y: m.t, width: bw + 8, height: y(0) - m.t, fill: 'transparent' }, svg);
+      hit.addEventListener('mousemove', e => {
+        const r = box.getBoundingClientRect();
+        tipAt(tip, box, e.clientX - r.left, e.clientY - r.top,
+          `<div><i style="background:${css(col)}"></i>${nom} · ${esc(c.Nombre)}</div><b>${num(s.Media, 1)} FPS</b>` +
+          (s.Desv != null ? `<div class="muted">±${num(s.Desv, 1)} entre ${s.N} pasadas</div>` : ''));
+      });
+      hit.addEventListener('mouseleave', () => tip.style.opacity = 0);
+    });
+  });
+  };
+  drawBar(); redibujar.push(drawBar);
+}
+
+// ------------------------------------------------------------ grafico de frametimes
+const SA = D.serieAntes || [], SD = D.serieDespues || [];
+if (SA.length || SD.length) {
+  app.insertAdjacentHTML('beforeend', `<div class="card"><h2>Tiempo de cada frame</h2>
+    <p class="muted">Una pasada representativa de cada estado. Más bajo y más plano es mejor: cada pico es un tirón que se nota al jugar.</p>
+    <div class="legend"><span style="--c:var(--series-1)">Antes</span><span style="--c:var(--series-2)">Después</span></div>
+    <div class="chart" id="cLine"><div class="tip"></div></div><p class="muted" id="recorte"></p></div>`);
+  const box = document.getElementById('cLine'), tip = box.querySelector('.tip');
+  const drawLine = () => {
+  box.querySelector('svg')?.remove();
+  const W = Math.max(300, box.clientWidth), H = W < 560 ? 240 : 300, m = { l: 52, r: 10, t: 12, b: 30 };
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Frametime antes y después' }, box);
+  const todos = [...SA, ...SD].map(p => p[1]).sort((a, b) => a - b);
+  const p995 = todos[Math.floor(todos.length * 0.995)] || 1;
+  const ymax = niceMax(p995 * 1.3), xmax = Math.max(SA.at(-1)?.[0] || 0, SD.at(-1)?.[0] || 0) || 1;
+  const x = s => m.l + (W - m.l - m.r) * s / xmax, y = v => m.t + (H - m.t - m.b) * (1 - Math.min(v, ymax) / ymax);
+  for (let i = 0; i <= 4; i++) {
+    const v = ymax * i / 4;
+    el('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: i ? css('--grid') : css('--axis') }, svg);
+    el('text', { x: m.l - 8, y: y(v) + 4, 'text-anchor': 'end' }, svg).textContent = num(v, 0) + ' ms';
+  }
+  const nx = W < 560 ? 3 : 6;
+  for (let i = 0; i <= nx; i++) el('text', { x: x(xmax * i / nx), y: H - 8, 'text-anchor': i === 0 ? 'start' : i === nx ? 'end' : 'middle' }, svg).textContent = Math.round(xmax * i / nx) + ' s';
+  [[SA, '--series-1'], [SD, '--series-2']].forEach(([s, col]) => {
+    if (!s.length) return;
+    el('path', { d: 'M' + s.map(p => `${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join('L'), fill: 'none',
+      stroke: css(col), 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-opacity': 0.9 }, svg);
+  });
+  const recortados = todos.filter(v => v > ymax).length;
+  if (recortados) document.getElementById('recorte').textContent = `${recortados} pico(s) mayores de ${num(ymax, 0)} ms se muestran recortados en el borde superior.`;
+  const cross = el('line', { y1: m.t, y2: H - m.b, stroke: css('--axis'), opacity: 0 }, svg);
+  const near = (s, t) => { let lo = 0, hi = s.length - 1; while (lo < hi) { const mid = (lo + hi) >> 1; if (s[mid][0] < t) lo = mid + 1; else hi = mid; } return s[lo]; };
+  const hit = el('rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent' }, svg);
+  hit.addEventListener('mousemove', e => {
+    const r = svg.getBoundingClientRect(), sx = (e.clientX - r.left) * W / r.width, t = (sx - m.l) / (W - m.l - m.r) * xmax;
+    cross.setAttribute('x1', sx); cross.setAttribute('x2', sx); cross.setAttribute('opacity', 1);
+    const a = SA.length && near(SA, t), d = SD.length && near(SD, t), b = box.getBoundingClientRect();
+    tipAt(tip, box, e.clientX - b.left, e.clientY - b.top, `<div class="muted">segundo ${num(t, 1)}</div>` +
+      (a ? `<div><i style="background:${css('--series-1')}"></i>Antes <b>${num(a[1], 1)} ms</b> (${num(1000 / a[1], 0)} FPS)</div>` : '') +
+      (d ? `<div><i style="background:${css('--series-2')}"></i>Después <b>${num(d[1], 1)} ms</b> (${num(1000 / d[1], 0)} FPS)</div>` : ''));
+  });
+  hit.addEventListener('mouseleave', () => { tip.style.opacity = 0; cross.setAttribute('opacity', 0); });
+  };
+  drawLine(); redibujar.push(drawLine);
+}
+let tRes; addEventListener('resize', () => { clearTimeout(tRes); tRes = setTimeout(() => redibujar.forEach(f => f()), 150); });
+
+// ------------------------------------------------------------ sistema y equipo
+const sis = (D.sistema || []).filter(s => s.Antes != null || s.Despues != null);
+const filaSis = s => `<tr><td>${esc(s.Nombre)}</td><td>${num(s.Antes, s.Clave === 'RamUsadaGB' ? 2 : s.Clave === 'CpuReposoPct' ? 1 : 0)} ${esc(s.Unidad)}</td>
+  <td>${num(s.Despues, s.Clave === 'RamUsadaGB' ? 2 : s.Clave === 'CpuReposoPct' ? 1 : 0)} ${esc(s.Unidad)}</td>
+  <td>${s.Delta == null ? '–' : (s.Delta > 0 ? '+' : '') + num(s.Delta, s.Clave === 'RamUsadaGB' ? 2 : s.Clave === 'CpuReposoPct' ? 1 : 0)}</td></tr>`;
+const eq = D.equipo || {};
+app.insertAdjacentHTML('beforeend', `<div class="grid2">
+  <div class="card"><h2>Sistema en reposo</h2><p class="muted">Sin juegos abiertos. Menos es mejor.</p>
+    ${sis.length ? `<table><tr><th></th><th>Antes</th><th>Después</th><th>Cambio</th></tr>${sis.map(filaSis).join('')}</table>`
+                 : '<p class="muted">Sin mediciones del sistema en reposo.</p>'}</div>
+  <div class="card"><h2>Equipo</h2><table>
+    ${Object.entries(eq).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table></div></div>`);
+
+// ------------------------------------------------------------ todas las pasadas (vista de tabla)
+const filas = [...(D.listaAntes || []).map(p => ['Antes', p]), ...(D.listaDespues || []).map(p => ['Después', p])];
+if (filas.length) {
+  app.insertAdjacentHTML('beforeend', `<div class="card"><details><summary>Ver todas las pasadas (${filas.length})</summary>
+    <table style="margin-top:10px"><tr><th>Estado</th><th>Lugar</th><th>FPS prom.</th><th>1% low</th><th>0.1% low</th><th>Tirones</th><th>GPU ocupada</th><th>Frames</th></tr>
+    ${filas.map(([e, p]) => `<tr><td>${e}</td><td>${esc(p.lugar || '–')}</td><td>${num(p.m.FpsPromedio)}</td><td>${num(p.m.Low1)}</td>
+      <td>${num(p.m.Low01)}</td><td>${num(p.m.TironesPct, 2)}%</td><td>${p.m.CargaGpuPct == null ? '–' : p.m.CargaGpuPct + '%'}</td><td>${p.m.Frames}</td></tr>`).join('')}
+    </table></details></div>`);
+}
+
+// ------------------------------------------------------------ metodologia
+app.insertAdjacentHTML('beforeend', `<div class="card"><h2>Cómo se midió</h2><ul class="sub">
+  <li>Cada frame se registró con <a href="https://github.com/GameTechDev/PresentMon">PresentMon</a>, la herramienta oficial y de código abierto de Intel.</li>
+  <li><b>1% low</b> y <b>0.1% low</b>: FPS equivalentes al frame más lento del 1% y del 0.1% de los frames (percentil 99 y 99,9 del tiempo por frame). <b>Tirones</b>: frames que tardaron más del doble de lo normal.</li>
+  <li>El veredicto <b>no se escribe a mano</b>: solo se declara una mejora si la diferencia supera la variación normal entre pasadas (2 desviaciones estándar, mínimo 2%). Con una sola pasada por estado se exige un 5%.</li>
+  <li>El "antes" se midió tras <i>Revertir</i>, que restaura ajustes y servicios pero no reinstala las apps quitadas, así que es algo más ligero que un Windows recién instalado.</li>
+  <li>En juegos en línea (como Star Citizen) los FPS también dependen del servidor y de lo que ocurra alrededor: por eso se mide en el mismo lugar y se promedian varias pasadas.</li>
+</ul></div>
+<footer>Win11 Gaming Optimizer · hecho por <a href="https://github.com/Naxs0/win11-gaming-optimizer">Naxs0</a> con ayuda de IA</footer>`);
+</script>
+</body>
+</html>

@@ -25,6 +25,9 @@ jobs:
           }
           Import-PowerShellDataFile .\src\Config.psd1 | Out-Null
           if ($errores) { exit 1 }
+      - name: Metricas y veredicto (datos sinteticos)
+        shell: powershell
+        run: .\tests\Metricas.ps1
       - name: PSScriptAnalyzer (solo errores)
         shell: powershell
         run: |

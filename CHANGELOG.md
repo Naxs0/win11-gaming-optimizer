@@ -1,5 +1,13 @@
 # Cambios
 
+## 1.2.0 - 2026-12-01
+- **Nuevo: `Medir.cmd` e `Informe.cmd`** para comparar antes y después con datos reales.
+  - Mide con PresentMon (Intel, código abierto): FPS promedio, 1 % low, 0.1 % low, tirones y carga de CPU/GPU por frame.
+  - Mide el sistema en reposo: RAM, procesos, servicios y CPU.
+  - Informe HTML con gráficos, modo claro/oscuro y un **veredicto calculado** que solo declara mejora si supera la variación normal entre pasadas.
+  - PresentMon se descarga solo con permiso y se verifica su firma de Intel.
+- Pruebas automáticas del cálculo de métricas y del veredicto (mejora real, sin cambio y empeoramiento).
+
 ## 1.1.0 - 2026-12-01
 - **Nuevo: elegir el disco del archivo de paginación.** La app detecta los discos (NVMe, SATA, HDD, USB), explica qué es la memoria virtual, recomienda el mejor y deja elegir. Solo permite SSD internos con espacio suficiente, deja un archivo pequeño en C: y nunca achica la paginación existente.
 - Nuevas opciones: `-PaginacionDisco F:` y `-PaginacionAuto`.
