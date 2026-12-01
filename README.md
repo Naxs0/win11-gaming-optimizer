@@ -3,6 +3,8 @@
 **Optimizador de Windows 11 para juegos que no rompe tu Windows.**
 Seguro, transparente y 100 % reversible. Pensado para juegos pesados como Star Citizen, pero sirve para cualquiera.
 
+Hecho por **[Naxs0](https://github.com/Naxs0)** con ayuda de IA (Claude, de Anthropic).
+
 [English version](README.en.md) · [![Pruebas](https://github.com/Naxs0/win11-gaming-optimizer/actions/workflows/pruebas.yml/badge.svg)](https://github.com/Naxs0/win11-gaming-optimizer/actions/workflows/pruebas.yml)
 
 ---

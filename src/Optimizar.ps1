@@ -239,6 +239,7 @@ function Mostrar-Estado {
 }
 
 Write-Host "Win11 Gaming Optimizer v$Version" -ForegroundColor White
+Write-Host 'Hecho por Naxs0 con ayuda de IA - github.com/Naxs0/win11-gaming-optimizer' -ForegroundColor DarkGray
 if ($SoloVerificar) {
     Mostrar-Estado
     if (-not $Desatendido) { Read-Host "`nPresiona Enter para salir" | Out-Null }

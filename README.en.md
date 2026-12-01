@@ -3,6 +3,8 @@
 **A Windows 11 gaming optimizer that doesn't break your Windows.**
 Safe, transparent and 100% reversible. Built with heavy games like Star Citizen in mind, but it works for any game.
 
+Made by **[Naxs0](https://github.com/Naxs0)** with the help of AI (Claude, by Anthropic).
+
 [Versión en español](README.md)
 
 > The script output is in Spanish; the file names map as follows: `Verificar` = Check, `Simular` = Simulate (dry run), `Optimizar` = Optimize, `Revertir` = Revert.
