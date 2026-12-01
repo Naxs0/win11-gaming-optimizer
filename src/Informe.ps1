@@ -127,9 +127,15 @@ if ($hayJuego) {
     } else {
         $titular = "Sin diferencia significativa en FPS (la variación normal entre pasadas es de ±$($fps.Umbral)%)"
     }
-    if ($tir.Resultado -eq 'mejora') { $detalles += ("Menos tirones: {0}%  {1}% de los frames" -f $tir.Antes.Media, $tir.Despues.Media) }
-    elseif ($tir.Resultado -eq 'empeora') { $detalles += ("Más tirones: {0}%  {1}% de los frames" -f $tir.Antes.Media, $tir.Despues.Media) }
+    if ($tir.Resultado -eq 'mejora') { $detalles += ("Menos tirones: {0}% → {1}% de los frames" -f $tir.Antes.Media, $tir.Despues.Media) }
+    elseif ($tir.Resultado -eq 'empeora') { $detalles += ("Más tirones: {0}% → {1}% de los frames" -f $tir.Antes.Media, $tir.Despues.Media) }
     if ($fps.Umbral -gt 10) { $detalles += "Las pasadas variaron mucho entre sí (±$($fps.Umbral)%): mide en un lugar más estable (hangar o espacio) para poder detectar diferencias." }
+    # Comparar en lugares distintos invalida la comparacion: se avisa
+    $norm = { param($p) @($p | ForEach-Object { "$($_.Lugar)".Trim().ToLower() } | Where-Object { $_ } | Sort-Object -Unique) }
+    $lugA = & $norm $antes.Pasadas; $lugD = & $norm $despues.Pasadas
+    if ($lugA.Count -and $lugD.Count -and (Compare-Object $lugA $lugD)) {
+        $detalles += "Los lugares no coinciden (antes: $($lugA -join ', '); después: $($lugD -join ', ')). En juegos como Star Citizen cada lugar rinde distinto, así que esta comparación es poco fiable: mide antes y después en el mismo punto exacto."
+    }
     if ($nMin -lt 3) { $detalles += "Confianza baja: solo $nMin pasada(s) por estado. Se recomiendan 3 o más." }
 }
 $ramS = $sistema | Where-Object Clave -eq 'RamUsadaGB'
@@ -140,14 +146,18 @@ if ($null -ne $ramS.Delta) {
         $(if ($proS.Delta -le 0) { $proS.Delta } else { "+$($proS.Delta)" }), $(if ($svcS.Delta -le 0) { $svcS.Delta } else { "+$($svcS.Delta)" })
     if (-not $titular) { $titular = $txt; if ($ramS.Delta -lt 0) { $tono = 'bueno' } } else { $detalles += $txt }
 }
-if (-not $titular) { $titular = 'Faltan mediciones: se necesitan datos de ANTES y de DESPUS para comparar.' }
+if (-not $titular) { $titular = 'Faltan mediciones: se necesitan datos de ANTES y de DESPUÉS para comparar.' }
 
 $cargaGpu = Resumir $despues.Pasadas 'CargaGpuPct'
 if (-not $cargaGpu) { $cargaGpu = Resumir $antes.Pasadas 'CargaGpuPct' }
 $limite = $null
+$cargaCpu = Resumir $despues.Pasadas 'CargaCpuPct'
+if (-not $cargaCpu) { $cargaCpu = Resumir $antes.Pasadas 'CargaCpuPct' }
 if ($cargaGpu) {
-    $limite = if ($cargaGpu.Media -ge 85) { "La GPU estuvo ocupada ~$([math]::Round($cargaGpu.Media))% de cada frame: el límite es la GPU." }
-              else { "La GPU estuvo ocupada solo ~$([math]::Round($cargaGpu.Media))% de cada frame: el límite es la CPU (la gráfica espera al procesador)." }
+    $g = [math]::Round($cargaGpu.Media); $c = if ($cargaCpu) { [math]::Round($cargaCpu.Media) } else { $null }
+    $limite = if ($g -ge 85) { "La GPU estuvo ocupada ~$g% de cada frame: el límite es la GPU." }
+              elseif ($null -ne $c) { "La CPU estuvo ocupada preparando cada frame ~$c% del tiempo y la GPU solo ~$($g)%: el límite es la CPU (la gráfica espera al procesador)." }
+              else { "La GPU estuvo ocupada solo ~$g% de cada frame: el límite es la CPU (la gráfica espera al procesador)." }
 }
 
 # ---------------------------------------------------------------- equipo
