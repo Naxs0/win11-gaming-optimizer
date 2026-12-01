@@ -1,0 +1,44 @@
+name: Pruebas
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analisis:
+    name: Sintaxis y PSScriptAnalyzer
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Comprobar sintaxis
+        shell: powershell
+        run: |
+          $errores = 0
+          Get-ChildItem -Recurse -Include *.ps1 | ForEach-Object {
+            $e = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$null, [ref]$e)
+            if ($e) { $e | ForEach-Object { Write-Host "::error file=$($_.Extent.File),line=$($_.Extent.StartLineNumber)::$($_.Message)" }; $errores++ }
+          }
+          Import-PowerShellDataFile .\src\Config.psd1 | Out-Null
+          if ($errores) { exit 1 }
+      - name: PSScriptAnalyzer (solo errores)
+        shell: powershell
+        run: |
+          Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
+          $r = Invoke-ScriptAnalyzer -Path . -Recurse -Severity Error
+          $r | Format-Table -AutoSize
+          if ($r) { exit 1 }
+
+  integracion:
+    name: Simular -> Optimizar -> Revertir
+    runs-on: windows-latest
+    needs: analisis
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prueba de integracion
+        shell: powershell
+        run: .\tests\Integracion.ps1
