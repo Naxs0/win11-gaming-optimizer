@@ -81,6 +81,17 @@ powercfg /list | Select-String -Pattern "($guidRegex)\s+\(Win11 Gaming" | ForEac
 }
 if ($r.Hibernacion -eq 1) { powercfg /hibernate on | Out-Null; Ok 'Hibernacion e inicio rapido reactivados' }
 
+if ($r.PSObject.Properties.Name -contains 'Paginacion' -and $r.Paginacion) {
+    . (Join-Path $PSScriptRoot 'Paginacion.ps1')
+    $original = [pscustomobject]@{ Automatica = [bool]$r.Paginacion.Automatica; Archivos = @($r.Paginacion.Archivos) }
+    if (-not (Test-MismaPaginacion $original (Get-EstadoPaginacion))) {
+        try {
+            Set-ConfigPaginacion $original
+            Ok ("Archivo de paginacion restaurado: {0} (al reiniciar)" -f (Format-EstadoPaginacion $original))
+        } catch { Aviso "No se pudo restaurar la paginacion: $($_.Exception.Message)" }
+    }
+}
+
 $archExcl = Join-Path $dirDatos 'exclusiones.txt'
 if (Test-Path $archExcl) {
     foreach ($e in Get-Content $archExcl) {

@@ -28,7 +28,7 @@ Many "optimizers" disable Windows Defender or Windows Update, apply tweaks with 
 | **Services** | Disables telemetry, fax, maps, retail demo, remote registry, parental controls, Insider… (11 services) |
 | **Privacy** | Minimum telemetry · no ads or suggestions · Recall off · no Bing in search · telemetry tasks off |
 | **Background** | Store apps don't run in the background · updates don't share bandwidth over P2P |
-| **Page file** | Turns it back on if it was disabled (many games crash without one) |
+| **Page file** | Detects your drives and lets you **choose where virtual memory goes**, with an explanation and a recommendation. Only SSDs with enough free space can be picked; HDDs and USB/external drives are shown but blocked. A small file always stays on C: for crash dumps, and an existing page file is never shrunk. Turns it back on if it was disabled |
 
 ## Usage
 
@@ -55,8 +55,11 @@ Run these in **PowerShell as administrator**, from the project folder:
 # Defender keeps protecting everything else.
 .\Optimizar.cmd -ExcluirCarpetaJuegos "C:\Program Files\Roberts Space Industries","D:\SteamLibrary"
 
-# Fixed-size page file (useful with 16 GB of RAM in games like Star Citizen)
-.\Optimizar.cmd -PaginacionGB 32
+# Page file without the menu: pick the drive, or let the app choose the best one
+.\Optimizar.cmd -PaginacionDisco F:
+.\Optimizar.cmd -PaginacionAuto
+# Custom size (by default it's based on your RAM)
+.\Optimizar.cmd -PaginacionDisco F: -PaginacionGB 32
 
 # Turn off Memory Integrity (VBS/HVCI): a bit more performance when your CPU is the bottleneck,
 # at the cost of less kernel protection. Reversible.

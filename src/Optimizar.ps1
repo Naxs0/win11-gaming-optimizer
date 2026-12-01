@@ -15,8 +15,17 @@
 .PARAMETER Simular
   No cambia nada: muestra, uno por uno, todos los cambios que se HARIAN.
 
+.PARAMETER PaginacionDisco
+  Disco donde poner el archivo de paginacion principal (ej. 'F:'). Se deja uno pequeno en C:
+  para que Windows pueda guardar informacion de errores graves.
+  Sin esta opcion (y sin -PaginacionAuto) se muestra un menu para elegir, con explicacion.
+
+.PARAMETER PaginacionAuto
+  Elige automaticamente el mejor disco (SSD, con espacio, idealmente distinto al de Windows).
+
 .PARAMETER PaginacionGB
-  Fija el archivo de paginacion de C: a este tamano en GB (ej. 32). 0 = no tocar (recomendado).
+  Tamano del archivo de paginacion principal en GB. 0 = segun tu RAM (recomendado).
+  Nunca se reduce un archivo que ya era mas grande.
 
 .PARAMETER ExcluirCarpetaJuegos
   Carpetas de juegos a excluir del analisis en tiempo real de Defender (mejora cargas).
@@ -38,13 +47,15 @@
 param(
     [switch] $SoloVerificar,
     [switch] $Simular,
-    [ValidateRange(0, 128)] [int] $PaginacionGB = 0,
+    [string] $PaginacionDisco = '',
+    [switch] $PaginacionAuto,
+    [ValidateRange(0, 256)] [int] $PaginacionGB = 0,
     [string[]] $ExcluirCarpetaJuegos = @(),
     [switch] $DesactivarVBS,
     [switch] $Desatendido
 )
 
-$Version = '1.0.0'
+$Version = '1.1.0'
 $ErrorActionPreference = 'Continue'
 $ProgressPreference = 'SilentlyContinue'
 
@@ -90,6 +101,7 @@ function Aplicar([string] $descripcion, [scriptblock] $accion) {
 }
 
 $cfg = Import-PowerShellDataFile (Join-Path $PSScriptRoot 'Config.psd1')
+. (Join-Path $PSScriptRoot 'Paginacion.ps1')
 $nCambios = 0
 
 # ---------------------------------------------------------------- ajustes de registro
@@ -188,14 +200,25 @@ function Mostrar-Estado {
     $usadaGB = [math]::Round(($os.TotalVisibleMemorySize - $os.FreePhysicalMemory) / 1MB, 1)
     Ok "RAM: $ramGB GB en total, $usadaGB GB en uso"
 
-    $pf = Get-CimInstance Win32_PageFileUsage
-    if ($cs.AutomaticManagedPagefile) { Ok 'Archivo de paginacion: automatico' }
-    elseif (-not $pf) { Mal 'Archivo de paginacion DESACTIVADO: muchos juegos pueden crashear. Usa -PaginacionGB 32' }
-    else {
-        $total = [math]::Round(($pf | Measure-Object AllocatedBaseSize -Sum).Sum / 1024)
-        if ($total -lt 16) { Aviso "Archivo de paginacion de $total GB: para juegos pesados conviene 16 GB o mas" }
-        else { Ok "Archivo de paginacion: $total GB" }
+    $ep = Get-EstadoPaginacion
+    $recGB = Get-PaginacionRecomendadaGB $ramGB
+    $pf = @(Get-CimInstance Win32_PageFileUsage)
+    $totalGB = [math]::Round((($pf | Measure-Object AllocatedBaseSize -Sum).Sum) / 1024)
+    if (-not $ep.Automatica -and -not $ep.Archivos) {
+        Mal 'Archivo de paginacion DESACTIVADO: muchos juegos pueden cerrarse de golpe.'
+    } else { Ok ("Archivo de paginacion: {0} (en uso ahora: {1} GB)" -f (Format-EstadoPaginacion $ep), $totalGB) }
+    $sugerir = $false
+    if (-not $ep.Automatica -and -not $ep.Archivos) { $sugerir = $true }
+    elseif (-not $ep.Automatica -and $totalGB -lt $recGB) { Aviso "Para juegos pesados con $ramGB GB de RAM conviene unos $recGB GB de paginacion"; $sugerir = $true }
+    elseif ($ep.Automatica -and $ramGB -le 16) { Aviso 'Con 16 GB de RAM o menos, la paginacion automatica suele quedarse corta en juegos pesados'; $sugerir = $true }
+    $libreC = [math]::Floor((Get-Volume -DriveLetter $env:SystemDrive.Substring(0, 1)).SizeRemaining / 1GB)
+    if ($libreC -lt 20) { Aviso "Solo quedan $libreC GB libres en $($env:SystemDrive): la paginacion puede quedarse sin espacio"; $sugerir = $true }
+    $soloC = -not $ep.Automatica -and -not ($ep.Archivos | Where-Object { $_.Name -notlike "$($env:SystemDrive)*" })
+    if ($ep.Automatica -or $soloC) {
+        $mejor = Get-DiscosPaginacion $recGB $ep | Where-Object { $_.Apto -and -not $_.EsSistema -and $_.Motivo -like 'otro disco*' } | Select-Object -First 1
+        if ($mejor) { Aviso ("Tienes otro SSD con espacio ({0} {1}): mover alli la paginacion libera al disco de Windows" -f $mejor.Letra, $mejor.Tipo); $sugerir = $true }
     }
+    if ($sugerir) { Aviso 'Sugerencia: ejecuta Optimizar.cmd y elige el disco en el paso "Archivo de paginacion".' }
 
     $plan = (powercfg /getactivescheme) -replace '.*\((.*)\).*', '$1'
     Ok "Plan de energia: $plan"
@@ -255,6 +278,7 @@ if ($Simular -and (Test-Path $archivoRespaldo)) {
             Servicios   = @()
             Tareas      = @()
             Registro    = @()
+            Paginacion  = Get-EstadoPaginacion
         }
         $respaldo.Servicios = @(foreach ($s in $cfg.ServiciosDesactivar + $cfg.ServiciosManual) {
             $v = Leer-Valor "HKLM:\SYSTEM\CurrentControlSet\Services\$s" 'Start'
@@ -266,6 +290,10 @@ if ($Simular -and (Test-Path $archivoRespaldo)) {
             if ($tarea) { [pscustomobject]@{ Ruta = $x.Ruta; Nombre = $x.Nombre; Estado = $tarea.State.ToString() } }
         })
         $respaldo.Registro = @(foreach ($r in $ajustesRegistro) { Nuevo-RegistroRespaldo $r })
+    }
+    # Respaldos de versiones anteriores no guardaban la paginacion: se agrega el estado actual
+    if (-not ($respaldo.PSObject.Properties.Name -contains 'Paginacion')) {
+        $respaldo | Add-Member -NotePropertyName Paginacion -NotePropertyValue (Get-EstadoPaginacion)
     }
     # Ajustes nuevos (ej. -DesactivarVBS en una segunda ejecucion) tambien se respaldan
     $claves = @($respaldo.Registro | ForEach-Object { "$($_.Ruta)|$($_.Nombre)" })
@@ -380,21 +408,54 @@ if ((Leer-Valor 'HKLM:\SYSTEM\CurrentControlSet\Control\Power' 'HibernateEnabled
 }
 
 # ================================================================ 7. PAGINACION
-Paso 'Archivo de paginacion'
-$cs = Get-CimInstance Win32_ComputerSystem
-if ($PaginacionGB -gt 0) {
-    $mb = [uint32]($PaginacionGB * 1024)
-    Aplicar "Paginacion fija de $PaginacionGB GB en $env:SystemDrive (al reiniciar)" {
-        Set-CimInstance -InputObject $cs -Property @{ AutomaticManagedPagefile = $false } | Out-Null
-        Get-CimInstance Win32_PageFileSetting | Remove-CimInstance
-        New-CimInstance -ClassName Win32_PageFileSetting -Property @{
-            Name = "$env:SystemDrive\pagefile.sys"; InitialSize = $mb; MaximumSize = $mb } | Out-Null
-    }
-} elseif (-not $cs.AutomaticManagedPagefile -and -not (Get-CimInstance Win32_PageFileSetting)) {
-    Aplicar 'La paginacion estaba DESACTIVADA: se vuelve a automatico' {
-        Set-CimInstance -InputObject $cs -Property @{ AutomaticManagedPagefile = $true } | Out-Null }
-} else { Ok 'Sin cambios' }
+Paso 'Archivo de paginacion (memoria virtual)'
+$ram = [math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB)
+$tamGB = if ($PaginacionGB -gt 0) { $PaginacionGB } else { Get-PaginacionRecomendadaGB $ram }
+$estadoPag = Get-EstadoPaginacion
+$discos = Get-DiscosPaginacion $tamGB $estadoPag
+$elegido = $null
 
+if ($PaginacionDisco) {
+    $letra = $PaginacionDisco.Substring(0, 1).ToUpper() + ':'
+    $elegido = $discos | Where-Object Letra -eq $letra | Select-Object -First 1
+    if (-not $elegido) { Aviso "El disco $letra no existe o no es un disco interno"; $elegido = $null }
+    elseif (-not $elegido.Apto) { Aviso "El disco $letra no es apto: $($elegido.Motivo)"; $elegido = $null }
+} elseif ($PaginacionAuto -or $Simular -or -not $Desatendido) {
+    $recomendado = Show-DiscosPaginacion $discos $estadoPag $ram $tamGB
+    if ($PaginacionAuto -or $Simular) { $elegido = $recomendado }
+    else {
+        $planRec = if ($recomendado) { New-PlanPaginacion $recomendado.Letra $tamGB $estadoPag }
+        if ($planRec -and (Test-MismaPaginacion $planRec $estadoPag)) {
+            Write-Host "`n  Tu configuracion actual ya coincide con la recomendada." -ForegroundColor Green
+        } elseif ($recomendado) {
+            Write-Host ("`n  Con la opcion recomendada quedaria: {0}" -f (Format-EstadoPaginacion $planRec)) -ForegroundColor Green
+        }
+        Write-Host '  Escribe el numero del disco, Enter = recomendado, 0 = no cambiar nada'
+        while ($true) {
+            $resp = (Read-Host '  Opcion').Trim()
+            if ($resp -eq '') { $elegido = $recomendado; break }
+            if ($resp -eq '0') { break }
+            $n = 0
+            if ([int]::TryParse($resp, [ref]$n) -and $n -ge 1 -and $n -le $discos.Count) {
+                if ($discos[$n - 1].Apto) { $elegido = $discos[$n - 1]; break }
+                Aviso "Ese disco no es apto: $($discos[$n - 1].Motivo)"
+            } else { Aviso 'Opcion no valida' }
+        }
+    }
+}
+
+if ($elegido) {
+    $plan = New-PlanPaginacion $elegido.Letra $tamGB $estadoPag
+    if (Test-MismaPaginacion $plan $estadoPag) { Ok ("Sin cambios: ya esta en {0}" -f (Format-EstadoPaginacion $estadoPag)) }
+    else {
+        $planAplicar = $plan
+        Aplicar ("Paginacion: {0}  ->  {1} (al reiniciar)" -f (Format-EstadoPaginacion $estadoPag), (Format-EstadoPaginacion $plan)) {
+            Set-ConfigPaginacion $planAplicar }
+    }
+} elseif (-not $estadoPag.Automatica -and -not $estadoPag.Archivos) {
+    Aplicar 'La paginacion estaba DESACTIVADA: se vuelve a automatica (evita cierres de juegos)' {
+        Set-ConfigPaginacion ([pscustomobject]@{ Automatica = $true; Archivos = @() }) }
+} else { Ok ("Sin cambios: {0}" -f (Format-EstadoPaginacion $estadoPag)) }
 # ================================================================ 8. DEFENDER
 if ($ExcluirCarpetaJuegos.Count -gt 0) {
     Paso 'Exclusiones de Defender para carpetas de juegos'

@@ -29,7 +29,36 @@ Este hace lo contrario:
 | **Servicios** | Desactiva telemetría, fax, mapas, modo demo, registro remoto, control parental, Insider… (11 servicios) |
 | **Privacidad** | Telemetría al mínimo · sin anuncios ni sugerencias · Recall OFF · búsqueda sin Bing · tareas de telemetría OFF |
 | **Segundo plano** | Las apps de la Tienda no se ejecutan en segundo plano · las actualizaciones no comparten ancho de banda P2P |
-| **Paginación** | Si estaba desactivada, la reactiva (sin ella muchos juegos crashean) |
+| **Paginación** | Detecta tus discos y te deja **elegir dónde poner la memoria virtual**, con explicación y una recomendación. Si estaba desactivada, la reactiva (sin ella muchos juegos crashean) |
+
+## Archivo de paginación: elige el disco
+
+Cuando la RAM se llena, Windows usa parte del disco como "RAM de reserva" (memoria virtual).
+En juegos pesados como Star Citizen esto importa mucho: si esa reserva es chica o el disco se queda sin espacio, el juego se cierra de golpe.
+
+Al optimizar, la app revisa tus discos, te explica qué conviene y te deja elegir:
+
+```
+  Tu RAM: 32 GB  ->  tamaño recomendado para juegos pesados: 24 GB
+  Configuración actual: C: 8 GB
+
+   #  Disco  Nombre    Tipo        Libre   Estado
+   1  F:     Juegos    SSD NVMe   443 GB   RECOMENDADO - otro disco, rápido y con espacio
+   2  G:     Datos     SSD NVMe   207 GB   Apto - otra partición del MISMO SSD que Windows (ayuda poco)
+   3  C:     Windows   SSD NVMe   103 GB   Apto - es el disco de Windows
+   4  H:     Backup    HDD        900 GB   No apto - disco mecánico: mucho más lento que un SSD
+   5  E:     USB       Externo     60 GB   No apto - disco USB/externo: si se desconecta, Windows puede colgarse
+
+  Con la opción recomendada quedaría: C: 8 GB + F: 24 GB
+  Escribe el número del disco, Enter = recomendado, 0 = no cambiar nada
+```
+
+Reglas de seguridad:
+- **Solo SSD.** Los discos mecánicos (HDD) y los USB o externos aparecen, pero no se pueden elegir.
+- **Revisa el espacio**: el disco necesita el tamaño del archivo más un margen libre (mínimo 15 GB o el 10 % del disco).
+- **Deja siempre un archivo pequeño en C:** (4 a 8 GB) para que Windows pueda guardar información si hay un error grave.
+- **Nunca achica** la paginación que ya tenías.
+- Se ve antes con `Simular.cmd` y se deshace con `Revertir.cmd`. Los cambios se aplican al reiniciar.
 
 ## Uso
 
@@ -56,8 +85,11 @@ En **PowerShell como administrador**, dentro de la carpeta del proyecto:
 # Defender sigue protegiendo todo lo demás.
 .\Optimizar.cmd -ExcluirCarpetaJuegos "C:\Program Files\Roberts Space Industries","D:\SteamLibrary"
 
-# Archivo de paginación fijo (útil con 16 GB de RAM en juegos como Star Citizen)
-.\Optimizar.cmd -PaginacionGB 32
+# Paginación sin menú: elegir el disco directamente, o que la app elija el mejor sola
+.\Optimizar.cmd -PaginacionDisco F:
+.\Optimizar.cmd -PaginacionAuto
+# Tamaño a mano (por defecto se calcula según tu RAM)
+.\Optimizar.cmd -PaginacionDisco F: -PaginacionGB 32
 
 # Desactivar la Integridad de memoria (VBS/HVCI): algo más de rendimiento si tu CPU es el límite,
 # a cambio de menos protección del kernel. Reversible.
@@ -67,7 +99,7 @@ En **PowerShell como administrador**, dentro de la carpeta del proyecto:
 ## Para Star Citizen
 - Usa el renderer **Vulkan** en el juego.
 - Excluye la carpeta del juego de Defender con `-ExcluirCarpetaJuegos`.
-- **Nunca desactives el archivo de paginación.** Con 16 GB de RAM usa `-PaginacionGB 32`.
+- **Nunca desactives el archivo de paginación.** Ponlo en un SSD con espacio, idealmente distinto al de Windows (la app te guía).
 - En el panel de NVIDIA: *Tamaño de caché de sombreadores → Ilimitado*.
 - Si tu GPU va sobrada y la CPU es el límite, **sube la calidad gráfica**: no pierdes FPS.
 

@@ -28,6 +28,8 @@ $claves = @(
 function Foto {
     $f = [ordered]@{}
     foreach ($c in $claves) { $f["$($c[0])\$($c[1])"] = Leer $c[0] $c[1] }
+    $cs = Get-CimInstance Win32_ComputerSystem
+    $f['Paginacion'] = "auto=$($cs.AutomaticManagedPagefile); " + ((Get-CimInstance Win32_PageFileSetting | ForEach-Object { "$($_.Name)=$($_.InitialSize)/$($_.MaximumSize)" }) -join ' ')
     $f['PlanEnergia'] = [regex]::Match((powercfg /getactivescheme) -join ' ', '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}').Value
     return $f
 }
@@ -52,8 +54,14 @@ Write-Host "`n### 1. Simular" -ForegroundColor Cyan
 Comparar $inicial (Foto) 'Simular no cambia nada'
 Afirmar (-not (Test-Path "$env:ProgramData\Win11Gaming\respaldo.json")) 'Simular no crea respaldo'
 
+Write-Host "`n### 1b. Simular con deteccion automatica de disco para la paginacion" -ForegroundColor Cyan
+& "$src\Optimizar.ps1" -Simular -Desatendido -PaginacionAuto
+Comparar $inicial (Foto) 'Simular -PaginacionAuto no cambia nada'
+
 Write-Host "`n### 2. Optimizar" -ForegroundColor Cyan
-& "$src\Optimizar.ps1" -Desatendido -ExcluirCarpetaJuegos 'C:\Juegos Prueba\A', 'C:\Juegos Prueba\B'
+& "$src\Optimizar.ps1" -Desatendido -ExcluirCarpetaJuegos 'C:\Juegos Prueba\A', 'C:\Juegos Prueba\B' -PaginacionDisco C: -PaginacionGB 6
+$pfs = @(Get-CimInstance Win32_PageFileSetting)
+Afirmar ((-not (Get-CimInstance Win32_ComputerSystem).AutomaticManagedPagefile) -and $pfs.Count -eq 1 -and $pfs[0].Name -like 'C:*' -and $pfs[0].MaximumSize -ge 6144) 'Paginacion movida a C: con tamano fijo'
 Afirmar (Test-Path "$env:ProgramData\Win11Gaming\respaldo.json") 'Se creo el respaldo'
 Afirmar ((Leer 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DataCollection' 'AllowTelemetry') -eq '0') 'Telemetria al minimo'
 Afirmar ((Leer 'HKCU:\System\GameConfigStore' 'GameDVR_Enabled') -eq '0') 'Game DVR desactivado'
