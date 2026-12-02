@@ -1,5 +1,13 @@
 # Cambios
 
+## 1.3.0 - 2026-12-02
+- **Sin interrupciones en pleno juego:** mantener Shift, pulsarlo 5 veces o mantener Bloq Num ya no abre ventanas de accesibilidad. Solo se apaga el bit del atajo y se respeta el resto de la configuración.
+- **"Finalizar tarea"** al hacer clic derecho en la barra de tareas.
+- **Historial de actividad** desactivado (no se registra ni se sube).
+- **Sin apps acompañantes** ni publicidad al conectar dispositivos.
+- **WPBT desactivado:** el fabricante del PC no puede ejecutar programas desde la BIOS al arrancar.
+- Todo se respalda y se revierte como el resto de los ajustes.
+
 ## 1.2.0 - 2026-12-01
 - **Nuevo: `Medir.cmd` e `Informe.cmd`** para comparar antes y después con datos reales.
   - Mide con PresentMon (Intel, código abierto): FPS promedio, 1 % low, 0.1 % low, tirones y carga de CPU/GPU por frame.

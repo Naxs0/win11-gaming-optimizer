@@ -24,6 +24,11 @@ $claves = @(
     @('HKCU:\Control Panel\Mouse', 'MouseSpeed')
     @('HKLM:\SYSTEM\CurrentControlSet\Services\DiagTrack', 'Start')
     @('HKLM:\SYSTEM\CurrentControlSet\Services\RemoteRegistry', 'Start')
+    @('HKCU:\Control Panel\Accessibility\StickyKeys', 'Flags')
+    @('HKCU:\Control Panel\Accessibility\Keyboard Response', 'Flags')
+    @('HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager', 'DisableWpbtExecution')
+    @('HKLM:\SOFTWARE\Policies\Microsoft\Windows\System', 'PublishUserActivities')
+    @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\TaskbarDeveloperSettings', 'TaskbarEndTask')
 )
 function Foto {
     $f = [ordered]@{}
@@ -66,6 +71,11 @@ Afirmar (Test-Path "$env:ProgramData\Win11Gaming\respaldo.json") 'Se creo el res
 Afirmar ((Leer 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DataCollection' 'AllowTelemetry') -eq '0') 'Telemetria al minimo'
 Afirmar ((Leer 'HKCU:\System\GameConfigStore' 'GameDVR_Enabled') -eq '0') 'Game DVR desactivado'
 Afirmar ((Leer 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games' 'GPU Priority') -eq '8') 'Prioridad GPU de juegos'
+Afirmar ((Leer 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager' 'DisableWpbtExecution') -eq '1') 'WPBT desactivado'
+Afirmar ((Leer 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' 'PublishUserActivities') -eq '0') 'Historial de actividad desactivado'
+Afirmar ((Leer 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\TaskbarDeveloperSettings' 'TaskbarEndTask') -eq '1') 'Finalizar tarea en la barra'
+$sk = [int](Leer 'HKCU:\Control Panel\Accessibility\StickyKeys' 'Flags')
+Afirmar (($sk -band 4) -eq 0) "Atajo de Teclas especiales apagado (Flags $sk)"
 if (Test-Path 'HKLM:\SYSTEM\CurrentControlSet\Services\DiagTrack') {
     Afirmar ((Leer 'HKLM:\SYSTEM\CurrentControlSet\Services\DiagTrack' 'Start') -eq '4') 'DiagTrack desactivado'
 }

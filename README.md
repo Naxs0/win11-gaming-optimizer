@@ -26,10 +26,12 @@ Este hace lo contrario:
 | Área | Cambio |
 |---|---|
 | **Juegos** | Game Mode ON · prioridad alta de CPU, GPU y disco para juegos (MMCSS) · GPU scheduling por hardware · grabación en segundo plano (Game DVR) OFF · ratón sin aceleración |
+| **Sin interrupciones** | Mantener Shift o pulsarlo 5 veces (o mantener Bloq Num) ya no abre ventanas de accesibilidad en pleno juego. Solo se apaga el atajo y se respeta el resto de tu configuración · opción **"Finalizar tarea"** al hacer clic derecho en la barra de tareas, para cerrar un juego congelado |
 | **Energía** | Plan "Máximo rendimiento" · hibernación e inicio rápido OFF |
 | **Apps** | Quita Copilot, Teams, Clipchamp, Noticias, Clima, Solitario, To Do, Outlook nuevo, Mapas, Widgets, etc. ([lista completa](src/Config.psd1)) |
 | **Servicios** | Desactiva telemetría, fax, mapas, modo demo, registro remoto, control parental, Insider… (11 servicios) |
-| **Privacidad** | Telemetría al mínimo · sin anuncios ni sugerencias · Recall OFF · búsqueda sin Bing · tareas de telemetría OFF |
+| **Privacidad** | Telemetría al mínimo · sin anuncios ni sugerencias · Recall OFF · búsqueda sin Bing · tareas de telemetría OFF · historial de actividad OFF |
+| **Sin instalaciones forzadas** | No se instalan apps "acompañantes" ni publicidad al conectar un dispositivo · el fabricante del PC no puede ejecutar programas desde la BIOS al arrancar (WPBT) |
 | **Segundo plano** | Las apps de la Tienda no se ejecutan en segundo plano · las actualizaciones no comparten ancho de banda P2P |
 | **Paginación** | Detecta tus discos y te deja **elegir dónde poner la memoria virtual**, con explicación y una recomendación. Si estaba desactivada, la reactiva (sin ella muchos juegos crashean) |
 

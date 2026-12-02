@@ -25,6 +25,8 @@ Many "optimizers" disable Windows Defender or Windows Update, apply tweaks with 
 | Area | Change |
 |---|---|
 | **Gaming** | Game Mode on · high CPU, GPU and disk priority for games (MMCSS) · hardware GPU scheduling · background recording (Game DVR) off · mouse acceleration off |
+| **No interruptions** | Holding Shift, pressing it 5 times or holding Num Lock no longer pops accessibility dialogs mid-game (only the hotkey bit is cleared; your other settings stay) · "End task" on right-click in the taskbar |
+| **No forced installs** | No companion apps or ads when plugging in devices · the PC vendor can't run programs from the BIOS at boot (WPBT) · activity history off |
 | **Power** | "Ultimate Performance" plan · hibernation and fast startup off |
 | **Apps** | Removes Copilot, Teams, Clipchamp, News, Weather, Solitaire, To Do, new Outlook, Maps, Widgets, etc. ([full list](src/Config.psd1)) |
 | **Services** | Disables telemetry, fax, maps, retail demo, remote registry, parental controls, Insider… (11 services) |

@@ -55,7 +55,7 @@ param(
     [switch] $Desatendido
 )
 
-$Version = '1.2.0'
+$Version = '1.3.0'
 $ErrorActionPreference = 'Continue'
 $ProgressPreference = 'SilentlyContinue'
 
@@ -105,6 +105,14 @@ $cfg = Import-PowerShellDataFile (Join-Path $PSScriptRoot 'Config.psd1')
 $nCambios = 0
 
 # ---------------------------------------------------------------- ajustes de registro
+# Las opciones de accesibilidad son una suma de bits: solo se apaga el bit del ATAJO de teclado (4),
+# conservando el resto de la configuracion del usuario.
+function Get-FlagsSinAtajo([string] $clave, [int] $porDefecto) {
+    $v = (Get-ItemProperty "HKCU:\Control Panel\Accessibility\$clave" -ErrorAction SilentlyContinue).Flags
+    $n = 0
+    if (-not [int]::TryParse("$v", [ref]$n)) { $n = $porDefecto }
+    return [string]($n -band (-bnot 4))
+}
 $mm  = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile'
 $adv = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
 $cdm = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'
@@ -151,6 +159,20 @@ $ajustesRegistro = @(
     @{ P='HKCU:\Control Panel\Mouse'; N='MouseSpeed'; T='String'; V='0'; D='Raton sin aceleracion' }
     @{ P='HKCU:\Control Panel\Mouse'; N='MouseThreshold1'; T='String'; V='0'; D='Raton sin aceleracion (umbral 1)' }
     @{ P='HKCU:\Control Panel\Mouse'; N='MouseThreshold2'; T='String'; V='0'; D='Raton sin aceleracion (umbral 2)' }
+    # Teclas especiales: que Shift (5 veces / mantenido) o Bloq Num no abran ventanas en pleno juego.
+    # Solo se desactiva el ATAJO de teclado; las funciones siguen disponibles en Accesibilidad.
+    @{ P='HKCU:\Control Panel\Accessibility\StickyKeys'; N='Flags'; T='String'; V=(Get-FlagsSinAtajo 'StickyKeys' 510); D='Teclas especiales: Shift x5 ya no abre la ventana en pleno juego' }
+    @{ P='HKCU:\Control Panel\Accessibility\Keyboard Response'; N='Flags'; T='String'; V=(Get-FlagsSinAtajo 'Keyboard Response' 126); D='Teclas filtro: mantener Shift ya no abre la ventana en pleno juego' }
+    @{ P='HKCU:\Control Panel\Accessibility\ToggleKeys'; N='Flags'; T='String'; V=(Get-FlagsSinAtajo 'ToggleKeys' 62); D='Teclas de alternancia: mantener Bloq Num ya no abre ventana' }
+    # "Finalizar tarea" al hacer clic derecho en la barra de tareas (cerrar un juego congelado)
+    @{ P="$adv\TaskbarDeveloperSettings"; N='TaskbarEndTask'; T='DWord'; V=1; D='Clic derecho en la barra de tareas: opcion "Finalizar tarea"' }
+    # Historial de actividad: no registrar ni subir lo que haces
+    @{ P='HKLM:\SOFTWARE\Policies\Microsoft\Windows\System'; N='PublishUserActivities'; T='DWord'; V=0; D='Historial de actividad: no se registra' }
+    @{ P='HKLM:\SOFTWARE\Policies\Microsoft\Windows\System'; N='UploadUserActivities'; T='DWord'; V=0; D='Historial de actividad: no se sube a Microsoft' }
+    # Sin apps "acompanantes" ni publicidad al conectar un dispositivo (monitor, teclado, raton...)
+    @{ P='HKLM:\SOFTWARE\Policies\Microsoft\Windows\Device Metadata'; N='PreventDeviceMetadataFromNetwork'; T='DWord'; V=1; D='Sin apps acompanantes al conectar dispositivos' }
+    # WPBT: el fabricante del PC no puede ejecutar programas desde la BIOS al arrancar
+    @{ P='HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager'; N='DisableWpbtExecution'; T='DWord'; V=1; D='WPBT: el fabricante no puede instalar programas desde la BIOS' }
 )
 if ($DesactivarVBS) {
     $ajustesRegistro += @{ P='HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity'; N='Enabled'; T='DWord'; V=0; D='Integridad de memoria OFF' }
