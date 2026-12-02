@@ -1,7 +1,7 @@
 # Cambios
 
 ## 1.3.1 - 2026-12-02
-- Botón "Sponsor" en GitHub y enlace a [Ko-fi](https://ko-fi.com/naxs0) para apoyar el proyecto (opcional).
+- Botón "Sponsor" en GitHub y enlace a [Ko-fi](https://ko-fi.com/naxs0) en el README para apoyar el proyecto (opcional). El programa no muestra ningún mensaje de apoyo.
 
 ## 1.3.0 - 2026-12-02
 - **Sin interrupciones en pleno juego:** mantener Shift, pulsarlo 5 veces o mantener Bloq Num ya no abre ventanas de accesibilidad. Solo se apaga el bit del atajo y se respeta el resto de la configuración.
