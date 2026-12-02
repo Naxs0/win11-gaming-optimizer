@@ -144,5 +144,10 @@ Los issues y PRs son bienvenidos. Cualquier ajuste nuevo debe cumplir tres regla
 2. Tener **una razón documentada**: nada de "tweaks mágicos".
 3. **No reducir la seguridad** por defecto: lo que la reduzca va como opción explícita, igual que `-DesactivarVBS`.
 
+## Apoyar el proyecto
+Si te sirvió y quieres ayudar a que siga mejorando, puedes invitarme un café en **[Ko-fi](https://ko-fi.com/naxs0)** ☕. Es totalmente opcional: la herramienta es y seguirá siendo gratuita.
+
+[![Apóyame en Ko-fi](https://img.shields.io/badge/Ko--fi-Ap%C3%B3yame-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/naxs0)
+
 ## Licencia
 [MIT](LICENSE). Úsalo bajo tu responsabilidad. Aunque todo es reversible, revisa el código y usa `Simular.cmd` antes de aplicar.

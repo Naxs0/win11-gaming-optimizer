@@ -55,7 +55,7 @@ param(
     [switch] $Desatendido
 )
 
-$Version = '1.3.0'
+$Version = '1.3.1'
 $ErrorActionPreference = 'Continue'
 $ProgressPreference = 'SilentlyContinue'
 
@@ -503,6 +503,7 @@ Mostrar-Estado
 Write-Host "`n=====================================================" -ForegroundColor Green
 Write-Host ' Listo. REINICIA el PC para que todo se aplique.' -ForegroundColor Green
 Write-Host ' Para deshacer: Revertir.cmd' -ForegroundColor Green
+Write-Host ' Te sirvio? Puedes apoyar el proyecto en ko-fi.com/naxs0' -ForegroundColor Green
 Write-Host '=====================================================' -ForegroundColor Green
 Stop-Transcript | Out-Null
 if (-not $Desatendido) { Read-Host "`nPresiona Enter para salir" | Out-Null }

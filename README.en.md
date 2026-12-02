@@ -90,5 +90,8 @@ The **verdict is computed, never hand-written**. It only reports an improvement 
 Edit [`src/Config.psd1`](src/Config.psd1) to change which apps, services or tasks are touched.
 Anything listed in `AppsProtegidas` (protected apps) or `ServiciosProtegidos` (protected services) is **never** modified, even if you add it to another list.
 
+## Support the project
+If it helped you, you can buy me a coffee on **[Ko-fi](https://ko-fi.com/naxs0)** ☕. Totally optional: the tool is and will stay free.
+
 ## License
 [MIT](LICENSE). Use at your own risk. Everything is reversible, but read the code and run `Simular.cmd` before applying.
